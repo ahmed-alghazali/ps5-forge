@@ -33,7 +33,7 @@ describe('ConfigStore', () => {
     assert.ok(config.server);
     assert.ok(config.simulator);
     assert.ok(config.storage);
-    assert.strictEqual(config.server.port, 3000);
+    assert.strictEqual(config.server.port, 3001);
     assert.strictEqual(config.simulator.enabled, true);
   });
 
