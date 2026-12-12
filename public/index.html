@@ -1,0 +1,2798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ps5-forge | PS5 Homebrew, Dump & Payload Workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #11111a;
+      --bg-tertiary: #1a1a2e;
+      --bg-card: #161622;
+      --border-primary: #2a2a4a;
+      --border-secondary: #3a3a5a;
+      --text-primary: #e8e8f0;
+      --text-secondary: #a0a0b8;
+      --text-muted: #6a6a8a;
+      --accent-primary: #00d4aa;
+      --accent-secondary: #0099ff;
+      --accent-warning: #ffaa00;
+      --accent-danger: #ff3366;
+      --accent-info: #00ccff;
+      --glow-primary: rgba(0, 212, 170, 0.4);
+      --glow-secondary: rgba(0, 153, 255, 0.4);
+      --glow-warning: rgba(255, 170, 0, 0.4);
+      --glow-danger: rgba(255, 51, 102, 0.4);
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-ui: 'Space Grotesk', sans-serif;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+      --transition: 150ms ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100vh); }
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(0, 212, 170, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(0, 153, 255, 0.06) 0%, transparent 50%),
+        linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .scanlines {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.03) 0px,
+        rgba(0, 0, 0, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.4;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 10, 15, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-primary);
+      padding: 12px 24px;
+    }
+
+    .header-content {
+      max-width: 1920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--bg-primary);
+      box-shadow: 0 0 20px var(--glow-primary);
+    }
+
+    .logo-text {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-warning);
+      color: var(--bg-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      border: 1px solid var(--border-primary);
+    }
+
+    .nav-tab {
+      padding: 10px 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-secondary);
+    }
+
+    .nav-tab.active {
+      color: var(--bg-primary);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      box-shadow: 0 0 15px var(--glow-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .simulator-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .simulator-toggle:hover {
+      border-color: var(--accent-warning);
+      color: var(--accent-warning);
+    }
+
+    .simulator-toggle.active {
+      border-color: var(--accent-warning);
+      background: rgba(255, 170, 0, 0.15);
+      color: var(--accent-warning);
+      box-shadow: 0 0 15px var(--glow-warning);
+    }
+
+    .simulator-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: all var(--transition);
+    }
+
+    .simulator-toggle.active .simulator-indicator {
+      background: var(--accent-warning);
+      box-shadow: 0 0 8px var(--accent-warning);
+      animation: pulse 2s infinite;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-danger);
+    }
+
+    .status-dot.connected {
+      background: var(--accent-primary);
+      box-shadow: 0 0 8px var(--glow-primary);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1920px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: slideIn 200ms ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .card:hover {
+      border-color: var(--border-secondary);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .card-content {
+      padding: 20px;
+    }
+
+    .card-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: var(--bg-primary);
+      box-shadow: 0 0 15px var(--glow-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px var(--glow-primary);
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-secondary);
+      border-color: var(--border-secondary);
+    }
+
+    .btn-danger {
+      background: rgba(255, 51, 102, 0.15);
+      color: var(--accent-danger);
+      border: 1px solid var(--accent-danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--accent-danger);
+      color: var(--bg-primary);
+      box-shadow: 0 0 15px var(--glow-danger);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: var(--bg-tertiary);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    .btn-lg {
+      padding: 14px 28px;
+      font-size: 14px;
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      transition: all var(--transition);
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.15);
+    }
+
+    .form-input::placeholder, .form-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .form-check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .form-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    .form-check-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .table th {
+      text-align: left;
+      padding: 12px 16px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-primary);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-primary);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    .table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .table .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-healthy { background: rgba(0, 212, 170, 0.2); color: var(--accent-primary); }
+    .badge-warning { background: rgba(255, 170, 0, 0.2); color: var(--accent-warning); }
+    .badge-critical { background: rgba(255, 51, 102, 0.2); color: var(--accent-danger); }
+    .badge-success { background: rgba(0, 212, 170, 0.2); color: var(--accent-primary); }
+    .badge-pending { background: rgba(0, 204, 255, 0.2); color: var(--accent-info); }
+    .badge-failed { background: rgba(255, 51, 102, 0.2); color: var(--accent-danger); }
+    .badge-skipped { background: rgba(106, 106, 138, 0.2); color: var(--text-muted); }
+
+    /* Grid Layouts */
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .grid-auto { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+    @media (max-width: 1200px) {
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Dump Cards */
+    .dump-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .dump-card:hover {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 20px var(--glow-primary);
+    }
+
+    .dump-card-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-primary);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dump-card-title {
+      flex: 1;
+    }
+
+    .dump-card-title h3 {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .dump-card-title .meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .dump-card-body {
+      padding: 16px;
+    }
+
+    .dump-card-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 12px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-primary);
+    }
+
+    .stat-value {
+      font-family: var(--font-ui);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .dump-card-files {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .file-indicator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-primary);
+      font-size: 10px;
+    }
+
+    .file-indicator.present {
+      border-color: var(--accent-primary);
+      background: rgba(0, 212, 170, 0.1);
+    }
+
+    .file-indicator.missing {
+      border-color: var(--accent-danger);
+      background: rgba(255, 51, 102, 0.1);
+      opacity: 0.6;
+    }
+
+    .file-indicator-icon {
+      font-size: 18px;
+    }
+
+    .file-indicator.present .file-indicator-icon {
+      color: var(--accent-primary);
+    }
+
+    .file-indicator.missing .file-indicator-icon {
+      color: var(--accent-danger);
+    }
+
+    .file-indicator-name {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+
+    .dump-card-issues {
+      border-top: 1px solid var(--border-primary);
+      padding-top: 12px;
+    }
+
+    .dump-card-issues h4 {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .issue-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .issue-list li {
+      font-size: 11px;
+      color: var(--accent-warning);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .issue-list li::before {
+      content: '⚠';
+      font-size: 10px;
+    }
+
+    .dump-card-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* SFO Editor */
+    .sfo-editor {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .sfo-editor { grid-template-columns: 1fr; }
+    }
+
+    .sfo-editor-pane {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sfo-editor-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sfo-editor-content {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+    }
+
+    .sfo-entry-row {
+      display: grid;
+      grid-template-columns: 140px 80px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+      border: 1px solid var(--border-primary);
+      transition: all var(--transition);
+    }
+
+    .sfo-entry-row:hover {
+      border-color: var(--border-secondary);
+    }
+
+    .sfo-entry-row.changed {
+      border-color: var(--accent-warning);
+      background: rgba(255, 170, 0, 0.1);
+    }
+
+    .sfo-entry-key {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-primary);
+    }
+
+    .sfo-entry-type {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      background: var(--bg-secondary);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .sfo-entry-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .sfo-entry-input {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .sfo-entry-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .sfo-hex-diff {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .hex-diff-line {
+      display: flex;
+      gap: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border-primary);
+    }
+
+    .hex-diff-line:last-child {
+      border-bottom: none;
+    }
+
+    .hex-diff-offset { color: var(--text-muted); min-width: 100px; }
+    .hex-diff-old { color: var(--accent-danger); min-width: 120px; }
+    .hex-diff-new { color: var(--accent-primary); min-width: 120px; }
+    .hex-diff-desc { color: var(--text-secondary); flex: 1; }
+
+    /* Payload Deck */
+    .payload-deck {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .payload-deck { grid-template-columns: 1fr; }
+    }
+
+    .console-selector {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .console-selector-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+    }
+
+    .console-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--bg-tertiary);
+    }
+
+    .console-option:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .console-option.selected {
+      border-color: var(--accent-primary);
+      background: rgba(0, 212, 170, 0.1);
+      box-shadow: 0 0 15px var(--glow-primary);
+    }
+
+    .console-option-input {
+      accent-color: var(--accent-primary);
+    }
+
+    .console-option-info {
+      flex: 1;
+    }
+
+    .console-option-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .console-option-details {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .console-option-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot-small {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .status-dot-small.connected { background: var(--accent-primary); }
+    .status-dot-small.disconnected { background: var(--accent-danger); }
+    .status-dot-small.unknown { background: var(--text-muted); }
+
+    .chain-builder {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .chain-builder-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chain-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      transition: all var(--transition);
+    }
+
+    .chain-step:last-child {
+      border-bottom: none;
+    }
+
+    .chain-step.drag-over {
+      background: rgba(0, 212, 170, 0.1);
+      border-color: var(--accent-primary);
+    }
+
+    .chain-step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .chain-step.enabled .chain-step-number {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: var(--bg-primary);
+    }
+
+    .chain-step-info {
+      flex: 1;
+    }
+
+    .chain-step-name {
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .chain-step-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .chain-step-delay {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .chain-step-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .execution-log {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      flex: 1;
+      min-height: 300px;
+    }
+
+    .execution-log-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .log-entries {
+      max-height: 400px;
+      overflow: auto;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-primary);
+      align-items: center;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    .log-time { color: var(--text-muted); min-width: 80px; }
+    .log-step { color: var(--accent-secondary); min-width: 150px; }
+    .log-payload { color: var(--text-primary); flex: 1; }
+    .log-status { min-width: 80px; text-align: right; }
+
+    /* FTP Explorer */
+    .ftp-explorer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .ftp-explorer { grid-template-columns: 1fr; }
+    }
+
+    .ftp-pane {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ftp-pane-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ftp-pane-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ftp-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      flex: 1;
+      text-align: center;
+      padding: 6px 12px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-primary);
+    }
+
+    .ftp-file-list {
+      flex: 1;
+      overflow: auto;
+      padding: 8px;
+    }
+
+    .ftp-file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition);
+      border: 1px solid transparent;
+    }
+
+    .ftp-file-item:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--border-primary);
+    }
+
+    .ftp-file-item.selected {
+      background: rgba(0, 212, 170, 0.1);
+      border-color: var(--accent-primary);
+    }
+
+    .ftp-file-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .ftp-file-icon.dir {
+      background: rgba(0, 153, 255, 0.2);
+      color: var(--accent-secondary);
+    }
+
+    .ftp-file-icon.file {
+      background: rgba(106, 106, 138, 0.2);
+      color: var(--text-secondary);
+    }
+
+    .ftp-file-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ftp-file-name {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ftp-file-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .ftp-file-actions {
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .ftp-file-item:hover .ftp-file-actions {
+      opacity: 1;
+    }
+
+    .ftp-transfer-progress {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      min-width: 300px;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 200ms ease;
+    }
+
+    .ftp-transfer-progress.hidden {
+      display: none;
+    }
+
+    .transfer-item {
+      margin-bottom: 12px;
+    }
+
+    .transfer-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .transfer-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .transfer-bar {
+      height: 6px;
+      background: var(--bg-tertiary);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .transfer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: 3px;
+      transition: width 200ms ease;
+    }
+
+    .transfer-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 200ms ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow: auto;
+      transform: scale(0.95);
+      transition: transform 200ms ease;
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-primary);
+    }
+
+    .modal-title {
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .modal-close:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-color: var(--border-secondary);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-primary);
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: absolute;
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 150ms ease;
+      white-space: nowrap;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .tooltip.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-state-title {
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .empty-state-desc {
+      font-size: 13px;
+      max-width: 300px;
+      line-height: 1.5;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-secondary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header-content {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .nav-tabs {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .main {
+        padding: 16px;
+      }
+
+      .sfo-editor, .payload-deck, .ftp-explorer {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="#" class="logo">
+          <div class="logo-icon">PS5</div>
+          <span class="logo-text">ps5-forge</span>
+          <span class="logo-badge">v1.0.0</span>
+        </a>
+
+        <nav class="nav-tabs" role="tablist">
+          <button class="nav-tab active" role="tab" data-tab="payload" aria-selected="true">Payload Deck</button>
+          <button class="nav-tab" role="tab" data-tab="dump" aria-selected="false">Dump Inspector</button>
+          <button class="nav-tab" role="tab" data-tab="sfo" aria-selected="false">SFO / Hex Editor</button>
+          <button class="nav-tab" role="tab" data-tab="ftp" aria-selected="false">FTP Explorer</button>
+        </nav>
+
+        <div class="header-actions">
+          <button class="simulator-toggle" id="simulatorToggle" aria-label="Toggle Simulator Mode">
+            <span class="simulator-indicator"></span>
+            <span>Simulator</span>
+          </button>
+          <div class="status-indicator">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Disconnected</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Payload Deck Tab -->
+      <div class="tab-panel active" id="tab-payload" role="tabpanel">
+        <div class="payload-deck">
+          <!-- Console Selector & Chain Builder -->
+          <div>
+            <div class="card console-selector">
+              <div class="console-selector-header">
+                <h3 class="card-title">
+                  <span class="card-title-icon" style="background: rgba(0, 153, 255, 0.2); color: var(--accent-secondary);">🎮</span>
+                  Console Profile
+                </h3>
+              </div>
+              <div class="card-content" id="consoleList">
+                <div class="empty-state">
+                  <div class="empty-state-icon">🎮</div>
+                  <div class="empty-state-title">No Console Profiles</div>
+                  <div class="empty-state-desc">Create a console profile to connect to your PS5</div>
+                </div>
+              </div>
+              <div class="card-footer">
+                <button class="btn btn-primary btn-sm" id="addProfileBtn">+ Add Profile</button>
+                <button class="btn btn-secondary btn-sm" id="refreshProfilesBtn">Refresh</button>
+              </div>
+            </div>
+
+            <div class="card chain-builder" style="margin-top: 20px;">
+              <div class="chain-builder-header">
+                <h3 class="card-title">
+                  <span class="card-title-icon" style="background: rgba(0, 212, 170, 0.2); color: var(--accent-primary);">⚡</span>
+                  Payload Chain
+                </h3>
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn btn-secondary btn-sm" id="loadChainBtn">Load Chain</button>
+                  <button class="btn btn-primary btn-sm" id="executeChainBtn">Execute</button>
+                </div>
+              </div>
+              <div class="card-content" id="chainSteps">
+                <div class="empty-state">
+                  <div class="empty-state-icon">⚡</div>
+                  <div class="empty-state-title">No Chain Loaded</div>
+                  <div class="empty-state-desc">Select a chain or create one in the web UI</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Execution Log & Quick Send -->
+          <div>
+            <div class="card execution-log">
+              <div class="execution-log-header">
+                <h3 class="card-title">
+                  <span class="card-title-icon" style="background: rgba(255, 170, 0, 0.2); color: var(--accent-warning);">📋</span>
+                  Execution Log
+                </h3>
+                <button class="btn btn-ghost btn-sm" id="clearLogBtn">Clear</button>
+              </div>
+              <div class="log-entries" id="executionLog">
+                <div class="empty-state" style="padding: 40px 20px;">
+                  <div class="empty-state-icon">📋</div>
+                  <div class="empty-state-title">No Executions Yet</div>
+                  <div class="empty-state-desc">Execute a payload chain to see logs here</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <span class="card-title-icon" style="background: rgba(255, 51, 102, 0.2); color: var(--accent-danger);">🚀</span>
+                  Quick Payload Send
+                </h3>
+              </div>
+              <div class="card-content">
+                <div class="form-group">
+                  <label class="form-label">Payload File</label>
+                  <input type="file" class="form-input" id="quickPayloadFile" accept=".bin">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Console</label>
+                  <select class="form-select" id="quickPayloadConsole">
+                    <option value="">Select a console profile first</option>
+                  </select>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                  <button class="btn btn-primary" id="sendQuickPayloadBtn" disabled>
+                    Send Payload
+                  </button>
+                  <label class="form-check" style="margin-top: 8px;">
+                    <input type="checkbox" id="quickPayloadDryRun">
+                    <span class="form-check-label">Dry Run (Mock)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dump Inspector Tab -->
+      <div class="tab-panel" id="tab-dump" role="tabpanel">
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span class="card-title-icon" style="background: rgba(0, 153, 255, 0.2); color: var(--accent-secondary);">📁</span>
+              Scan Game Dumps
+            </h3>
+            <div style="display: flex; gap: 12px;">
+              <input type="text" class="form-input" id="scanPathInput" placeholder="Path to game dump folder or root directory" style="flex: 1; min-width: 300px;">
+              <button class="btn btn-primary" id="scanSingleBtn">Scan Folder</button>
+              <button class="btn btn-secondary" id="scanRootBtn">Scan Root</button>
+              <button class="btn btn-secondary" id="loadDemoDumpsBtn">Load Demo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-auto" id="dumpResults">
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon">📁</div>
+            <div class="empty-state-title">No Dumps Scanned</div>
+            <div class="empty-state-desc">Enter a path and click Scan Folder or Scan Root to analyze game dumps</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SFO / Hex Editor Tab -->
+      <div class="tab-panel" id="tab-sfo" role="tabpanel">
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span class="card-title-icon" style="background: rgba(255, 170, 0, 0.2); color: var(--accent-warning);">🔧</span>
+              SFO / Hex Editor
+            </h3>
+            <div style="display: flex; gap: 12px;">
+              <input type="file" class="form-input" id="sfoFileInput" accept=".sfo,.json" style="max-width: 300px;">
+              <button class="btn btn-primary" id="loadSfoBtn" disabled>Load File</button>
+              <button class="btn btn-secondary" id="createSampleSfoBtn">Create Sample</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sfo-editor" id="sfoEditor" style="display: none;">
+          <!-- Editor Pane -->
+          <div class="sfo-editor-pane">
+            <div class="sfo-editor-toolbar">
+              <h3 class="card-title" style="font-size: 14px;">Entries</h3>
+              <div style="margin-left: auto; display: flex; gap: 8px;">
+                <button class="btn btn-secondary btn-sm" id="addEntryBtn">+ Add Entry</button>
+                <button class="btn btn-primary btn-sm" id="saveSfoBtn">Save Changes</button>
+                <button class="btn btn-secondary btn-sm" id="previewDiffBtn">Preview Diff</button>
+              </div>
+            </div>
+            <div class="sfo-editor-content" id="sfoEntriesList"></div>
+          </div>
+
+          <!-- Hex Diff Pane -->
+          <div class="sfo-editor-pane">
+            <div class="sfo-editor-toolbar">
+              <h3 class="card-title" style="font-size: 14px;">Hex Diff Preview</h3>
+            </div>
+            <div class="sfo-editor-content">
+              <div class="sfo-hex-diff" id="hexDiffPreview">
+                <div class="empty-state" style="padding: 40px 20px;">
+                  <div class="empty-state-icon">🔍</div>
+                  <div class="empty-state-title">No Changes</div>
+                  <div class="empty-state-desc">Edit entries and click Preview Diff to see byte-level changes</div>
+                </div>
+              </div>
+              <div style="margin-top: 16px;">
+                <h4 style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">Backups</h4>
+                <div id="backupList" class="empty-state" style="padding: 20px;">
+                  <div class="empty-state-desc">No backups available</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FTP Explorer Tab -->
+      <div class="tab-panel" id="tab-ftp" role="tabpanel">
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span class="card-title-icon" style="background: rgba(0, 204, 255, 0.2); color: var(--accent-info);">📡</span>
+              FTP Connection
+            </h3>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <select class="form-select" id="ftpProfileSelect" style="min-width: 200px;">
+                <option value="">Select console profile</option>
+              </select>
+              <label class="form-check" style="margin-top: 4px;">
+                <input type="checkbox" id="ftpMockMode">
+                <span class="form-check-label">Mock Mode</span>
+              </label>
+              <button class="btn btn-primary" id="ftpConnectBtn">Connect</button>
+              <button class="btn btn-secondary" id="ftpDisconnectBtn" disabled>Disconnect</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ftp-explorer" id="ftpExplorer" style="display: none;">
+          <!-- Local Pane -->
+          <div class="ftp-pane">
+            <div class="ftp-pane-header">
+              <h3 class="ftp-pane-title">Local</h3>
+              <div class="ftp-path" id="localPath">/home/user</div>
+              <button class="btn btn-ghost btn-sm" id="localRefreshBtn">↻</button>
+            </div>
+            <div class="ftp-file-list" id="localFileList">
+              <div class="empty-state" style="padding: 40px 20px;">
+                <div class="empty-state-icon">💻</div>
+                <div class="empty-state-title">Not Connected</div>
+                <div class="empty-state-desc">Connect to FTP to browse local files</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Remote Pane -->
+          <div class="ftp-pane">
+            <div class="ftp-pane-header">
+              <h3 class="ftp-pane-title">PS5 (Remote)</h3>
+              <div class="ftp-path" id="remotePath">/</div>
+              <button class="btn btn-ghost btn-sm" id="remoteRefreshBtn">↻</button>
+            </div>
+            <div class="ftp-file-list" id="remoteFileList">
+              <div class="empty-state" style="padding: 40px 20px;">
+                <div class="empty-state-icon">🎮</div>
+                <div class="empty-state-title">Not Connected</div>
+                <div class="empty-state-desc">Connect to FTP to browse PS5 files</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transfer Progress -->
+        <div class="ftp-transfer-progress hidden" id="transferProgress">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <strong>Transfers</strong>
+            <button class="btn btn-ghost btn-sm" id="hideTransfersBtn">✕</button>
+          </div>
+          <div id="transferList"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Create Console Profile</h2>
+        <button class="modal-close" id="closeProfileModal">&times;</button>
+      </div>
+      <form id="profileForm">
+        <div class="form-group">
+          <label class="form-label">Profile Name</label>
+          <input type="text" class="form-input" name="name" required placeholder="My PS5">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">IP Address</label>
+            <input type="text" class="form-input" name="ip" required placeholder="192.168.1.100">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payload Port</label>
+            <input type="number" class="form-input" name="payloadPort" value="9020" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">FTP Port</label>
+            <input type="number" class="form-input" name="ftpPort" value="21" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payload Directory</label>
+            <input type="text" class="form-input" name="payloadDirectory" value="/user/home/payloads" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Username (optional)</label>
+            <input type="text" class="form-input" name="username" placeholder="ftpuser">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password (optional)</label>
+            <input type="password" class="form-input" name="password" placeholder="••••••">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelProfileModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="chainModal">
+    <div class="modal" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Load Payload Chain</h2>
+        <button class="modal-close" id="closeChainModal">&times;</button>
+      </div>
+      <div id="chainList" style="max-height: 400px; overflow: auto;">
+        <div class="empty-state">No chains available</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelChainModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="diffModal">
+    <div class="modal" style="max-width: 800px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Hex Diff Preview</h2>
+        <button class="modal-close" id="closeDiffModal">&times;</button>
+      </div>
+      <div class="sfo-hex-diff" id="diffModalContent" style="max-height: 500px;"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelDiffModal">Close</button>
+        <button type="button" class="btn btn-primary" id="applyDiffBtn">Apply Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // Application State
+    const state = {
+      simulatorEnabled: true,
+      activeTab: 'payload',
+      consoleProfiles: [],
+      selectedProfileId: null,
+      chains: [],
+      selectedChainId: null,
+      currentSFOFile: null,
+      sfoEntries: [],
+      sfoOriginalBuffer: null,
+      sfoFileExt: null,
+      ftpConnected: false,
+      ftpClient: null,
+      localFiles: [],
+      remoteFiles: [],
+      selectedLocalFiles: new Set(),
+      selectedRemoteFiles: new Set(),
+      transfers: []
+    };
+
+    // DOM Elements
+    const elements = {
+      simulatorToggle: document.getElementById('simulatorToggle'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      navTabs: document.querySelectorAll('.nav-tab'),
+      tabPanels: document.querySelectorAll('.tab-panel'),
+      consoleList: document.getElementById('consoleList'),
+      chainSteps: document.getElementById('chainSteps'),
+      executionLog: document.getElementById('executionLog'),
+      quickPayloadFile: document.getElementById('quickPayloadFile'),
+      quickPayloadConsole: document.getElementById('quickPayloadConsole'),
+      quickPayloadDryRun: document.getElementById('quickPayloadDryRun'),
+      sendQuickPayloadBtn: document.getElementById('sendQuickPayloadBtn'),
+      scanPathInput: document.getElementById('scanPathInput'),
+      dumpResults: document.getElementById('dumpResults'),
+      sfoFileInput: document.getElementById('sfoFileInput'),
+      loadSfoBtn: document.getElementById('loadSfoBtn'),
+      sfoEditor: document.getElementById('sfoEditor'),
+      sfoEntriesList: document.getElementById('sfoEntriesList'),
+      hexDiffPreview: document.getElementById('hexDiffPreview'),
+      backupList: document.getElementById('backupList'),
+      ftpProfileSelect: document.getElementById('ftpProfileSelect'),
+      ftpMockMode: document.getElementById('ftpMockMode'),
+      ftpConnectBtn: document.getElementById('ftpConnectBtn'),
+      ftpDisconnectBtn: document.getElementById('ftpDisconnectBtn'),
+      ftpExplorer: document.getElementById('ftpExplorer'),
+      localFileList: document.getElementById('localFileList'),
+      remoteFileList: document.getElementById('remoteFileList'),
+      localPath: document.getElementById('localPath'),
+      remotePath: document.getElementById('remotePath'),
+      transferProgress: document.getElementById('transferProgress'),
+      transferList: document.getElementById('transferList'),
+      profileModal: document.getElementById('profileModal'),
+      profileForm: document.getElementById('profileForm'),
+      chainModal: document.getElementById('chainModal'),
+      chainList: document.getElementById('chainList'),
+      diffModal: document.getElementById('diffModal'),
+      diffModalContent: document.getElementById('diffModalContent')
+    };
+
+    // API Base URL
+    const API_BASE = '/api';
+
+    // Utility Functions
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function formatDate(date) {
+      return new Date(date).toLocaleTimeString();
+    }
+
+    function showToast(message, type = 'info') {
+      // Simple toast implementation
+      console.log(`[${type.toUpperCase()}] ${message}`);
+    }
+
+    async function apiRequest(endpoint, options = {}) {
+      const url = `${API_BASE}${endpoint}`;
+      const response = await fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        },
+        ...options
+      });
+      const data = await response.json();
+      if (!data.success) {
+        throw new Error(data.error || 'API request failed');
+      }
+      return data.data;
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      elements.navTabs.forEach(tab => {
+        const isActive = tab.dataset.tab === tabName;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', isActive);
+      });
+      elements.tabPanels.forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+    }
+
+    elements.navTabs.forEach(tab => {
+      tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+
+    // Simulator Toggle
+    elements.simulatorToggle.addEventListener('click', async () => {
+      state.simulatorEnabled = !state.simulatorEnabled;
+      elements.simulatorToggle.classList.toggle('active', state.simulatorEnabled);
+      try {
+        await apiRequest('/config/simulator', {
+          method: 'POST',
+          body: JSON.stringify({ enabled: state.simulatorEnabled })
+        });
+        showToast(`Simulator ${state.simulatorEnabled ? 'enabled' : 'disabled'}`);
+      } catch (error) {
+        state.simulatorEnabled = !state.simulatorEnabled;
+        elements.simulatorToggle.classList.toggle('active', state.simulatorEnabled);
+        showToast('Failed to toggle simulator', 'error');
+      }
+    });
+
+    // Console Profiles
+    async function loadConsoleProfiles() {
+      try {
+        const data = await apiRequest('/payload/profiles');
+        state.consoleProfiles = data.profiles || [];
+        renderConsoleProfiles();
+        updateProfileSelects();
+      } catch (error) {
+        console.error('Failed to load profiles:', error);
+      }
+    }
+
+    function renderConsoleProfiles() {
+      if (state.consoleProfiles.length === 0) {
+        elements.consoleList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎮</div>
+            <div class="empty-state-title">No Console Profiles</div>
+            <div class="empty-state-desc">Create a console profile to connect to your PS5</div>
+          </div>
+        `;
+        return;
+      }
+
+      elements.consoleList.innerHTML = state.consoleProfiles.map(profile => `
+        <div class="console-option ${state.selectedProfileId === profile.id ? 'selected' : ''}" data-id="${profile.id}">
+          <input type="radio" class="console-option-input" name="consoleProfile" ${state.selectedProfileId === profile.id ? 'checked' : ''}>
+          <div class="console-option-info">
+            <div class="console-option-name">${escapeHtml(profile.name)}</div>
+            <div class="console-option-details">${escapeHtml(profile.ip)}:${profile.payloadPort} (FTP: ${profile.ftpPort})</div>
+          </div>
+          <div class="console-option-status">
+            <span class="status-dot-small unknown" title="Status unknown"></span>
+          </div>
+        </div>
+      `).join('');
+
+      // Add click handlers
+      elements.consoleList.querySelectorAll('.console-option').forEach(option => {
+        option.addEventListener('click', () => selectProfile(option.dataset.id));
+      });
+    }
+
+    function selectProfile(profileId) {
+      state.selectedProfileId = profileId;
+      renderConsoleProfiles();
+      updateProfileSelects();
+    }
+
+    function updateProfileSelects() {
+      const options = state.consoleProfiles.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.ip})</option>`).join('');
+      elements.quickPayloadConsole.innerHTML = '<option value="">Select a console profile first</option>' + options;
+      elements.ftpProfileSelect.innerHTML = '<option value="">Select console profile</option>' + options;
+    }
+
+    // Profile Modal
+    document.getElementById('addProfileBtn').addEventListener('click', () => {
+      elements.profileModal.classList.add('active');
+    });
+
+    document.getElementById('closeProfileModal').addEventListener('click', () => {
+      elements.profileModal.classList.remove('active');
+    });
+
+    document.getElementById('cancelProfileModal').addEventListener('click', () => {
+      elements.profileModal.classList.remove('active');
+    });
+
+    elements.profileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const profile = {
+        name: formData.get('name'),
+        ip: formData.get('ip'),
+        payloadPort: parseInt(formData.get('payloadPort')),
+        ftpPort: parseInt(formData.get('ftpPort')),
+        payloadDirectory: formData.get('payloadDirectory'),
+        username: formData.get('username') || undefined,
+        password: formData.get('password') || undefined
+      };
+
+      try {
+        await apiRequest('/payload/profiles', {
+          method: 'POST',
+          body: JSON.stringify(profile)
+        });
+        elements.profileModal.classList.remove('active');
+        elements.profileForm.reset();
+        await loadConsoleProfiles();
+        showToast('Profile created');
+      } catch (error) {
+        showToast('Failed to create profile: ' + error.message, 'error');
+      }
+    });
+
+    // Chains
+    async function loadChains() {
+      try {
+        const data = await apiRequest('/payload/chains');
+        state.chains = data.chains || [];
+      } catch (error) {
+        console.error('Failed to load chains:', error);
+      }
+    }
+
+    document.getElementById('loadChainBtn').addEventListener('click', () => {
+      renderChainList();
+      elements.chainModal.classList.add('active');
+    });
+
+    document.getElementById('closeChainModal').addEventListener('click', () => {
+      elements.chainModal.classList.remove('active');
+    });
+
+    document.getElementById('cancelChainModal').addEventListener('click', () => {
+      elements.chainModal.classList.remove('active');
+    });
+
+    function renderChainList() {
+      if (state.chains.length === 0) {
+        elements.chainList.innerHTML = '<div class="empty-state">No chains available. Create one via the API.</div>';
+        return;
+      }
+
+      elements.chainList.innerHTML = state.chains.map(chain => `
+        <div style="padding: 12px; border: 1px solid var(--border-primary); border-radius: var(--radius-md); margin-bottom: 8px; cursor: pointer; transition: all var(--transition); ${state.selectedChainId === chain.id ? 'border-color: var(--accent-primary); background: rgba(0, 212, 170, 0.1);' : ''}" data-id="${chain.id}">
+          <div style="font-weight: 600;">${escapeHtml(chain.name)}</div>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 4px;">${chain.steps.length} steps</div>
+        </div>
+      `).join('');
+
+      elements.chainList.querySelectorAll('[data-id]').forEach(el => {
+        el.addEventListener('click', () => selectChain(el.dataset.id));
+      });
+    }
+
+    function selectChain(chainId) {
+      state.selectedChainId = chainId;
+      const chain = state.chains.find(c => c.id === chainId);
+      if (chain) {
+        renderChainSteps(chain);
+      }
+      elements.chainModal.classList.remove('active');
+    }
+
+    function renderChainSteps(chain) {
+      if (!chain.steps.length) {
+        elements.chainSteps.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">⚡</div>
+            <div class="empty-state-title">Empty Chain</div>
+            <div class="empty-state-desc">This chain has no steps</div>
+          </div>
+        `;
+        return;
+      }
+
+      elements.chainSteps.innerHTML = chain.steps.map((step, index) => `
+        <div class="chain-step ${step.enabled ? 'enabled' : ''}" draggable="true" data-step-id="${step.id}">
+          <div class="chain-step-number">${index + 1}</div>
+          <div class="chain-step-info">
+            <div class="chain-step-name">${escapeHtml(step.name)}</div>
+            <div class="chain-step-path">${escapeHtml(step.payloadPath)}</div>
+          </div>
+          <div class="chain-step-delay">${step.delayMs}ms delay</div>
+          <div class="chain-step-actions">
+            <button class="btn btn-ghost btn-sm" data-action="toggle" data-step-id="${step.id}">${step.enabled ? 'Disable' : 'Enable'}</button>
+            <button class="btn btn-ghost btn-sm" data-action="remove" data-step-id="${step.id}">Remove</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Execute Chain
+    document.getElementById('executeChainBtn').addEventListener('click', async () => {
+      if (!state.selectedChainId) {
+        showToast('No chain selected', 'warning');
+        return;
+      }
+
+      const dryRun = state.simulatorEnabled;
+      elements.executionLog.innerHTML = '<div class="log-entry"><span class="log-time">Starting...</span><span class="log-step">Chain</span><span class="log-payload">Execution started</span><span class="log-status"><span class="badge badge-pending">RUNNING</span></span></div>';
+
+      try {
+        const data = await apiRequest('/payload/execute-chain', {
+          method: 'POST',
+          body: JSON.stringify({ chainId: state.selectedChainId, dryRun })
+        });
+
+        renderExecutionLogs(data.logs);
+        showToast('Chain executed');
+      } catch (error) {
+        showToast('Execution failed: ' + error.message, 'error');
+        elements.executionLog.innerHTML += `<div class="log-entry"><span class="log-time">${formatDate(new Date())}</span><span class="log-step">Error</span><span class="log-payload">${escapeHtml(error.message)}</span><span class="log-status"><span class="badge badge-failed">FAILED</span></span></div>`;
+      }
+    });
+
+    function renderExecutionLogs(logs) {
+      if (!logs.length) {
+        elements.executionLog.innerHTML = '<div class="empty-state" style="padding: 20px;">No logs</div>';
+        return;
+      }
+
+      elements.executionLog.innerHTML = logs.map(log => `
+        <div class="log-entry">
+          <span class="log-time">${formatDate(log.timestamp)}</span>
+          <span class="log-step">${escapeHtml(log.stepId)}</span>
+          <span class="log-payload">${escapeHtml(log.payloadName)}${log.bytesSent ? ` (${formatBytes(log.bytesSent)})` : ''}${log.durationMs ? ` • ${log.durationMs}ms` : ''}</span>
+          <span class="log-status"><span class="badge badge-${log.status}">${log.status.toUpperCase()}</span></span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      elements.executionLog.innerHTML = '<div class="empty-state" style="padding: 40px 20px;"><div class="empty-state-icon">📋</div><div class="empty-state-title">No Executions Yet</div><div class="empty-state-desc">Execute a payload chain to see logs here</div></div>';
+    });
+
+    // Quick Payload Send
+    elements.quickPayloadFile.addEventListener('change', () => {
+      elements.sendQuickPayloadBtn.disabled = !elements.quickPayloadFile.files?.length || !elements.quickPayloadConsole.value;
+    });
+
+    elements.quickPayloadConsole.addEventListener('change', () => {
+      elements.sendQuickPayloadBtn.disabled = !elements.quickPayloadFile.files?.length || !elements.quickPayloadConsole.value;
+    });
+
+    elements.sendQuickPayloadBtn.addEventListener('click', async () => {
+      const file = elements.quickPayloadFile.files[0];
+      const profileId = elements.quickPayloadConsole.value;
+      const dryRun = elements.quickPayloadDryRun.checked;
+
+      if (!file || !profileId) return;
+
+      elements.sendQuickPayloadBtn.disabled = true;
+      elements.sendQuickPayloadBtn.textContent = 'Sending...';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+
+        // For browser, we need to send via API
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('consoleProfileId', profileId);
+        formData.append('dryRun', dryRun.toString());
+
+        const response = await fetch(`${API_BASE}/payload/send`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          showToast('Payload sent successfully');
+          addLogEntry({ timestamp: new Date(), stepId: 'quick', payloadName: file.name, status: 'success', bytesSent: buffer.length });
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (error) {
+        showToast('Send failed: ' + error.message, 'error');
+        addLogEntry({ timestamp: new Date(), stepId: 'quick', payloadName: file.name, status: 'failed', error: error.message });
+      } finally {
+        elements.sendQuickPayloadBtn.disabled = false;
+        elements.sendQuickPayloadBtn.textContent = 'Send Payload';
+      }
+    });
+
+    function addLogEntry(log) {
+      const emptyState = elements.executionLog.querySelector('.empty-state');
+      if (emptyState) emptyState.remove();
+
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `
+        <span class="log-time">${formatDate(log.timestamp)}</span>
+        <span class="log-step">${escapeHtml(log.stepId)}</span>
+        <span class="log-payload">${escapeHtml(log.payloadName)}${log.bytesSent ? ` (${formatBytes(log.bytesSent)})` : ''}${log.durationMs ? ` • ${log.durationMs}ms` : ''}</span>
+        <span class="log-status"><span class="badge badge-${log.status}">${log.status.toUpperCase()}</span></span>
+      `;
+      elements.executionLog.insertBefore(entry, elements.executionLog.firstChild);
+    }
+
+    // Dump Scanner
+    document.getElementById('scanSingleBtn').addEventListener('click', async () => {
+      const path = elements.scanPathInput.value.trim();
+      if (!path) {
+        showToast('Enter a path to scan', 'warning');
+        return;
+      }
+      await scanDump(path, false);
+    });
+
+    document.getElementById('scanRootBtn').addEventListener('click', async () => {
+      const path = elements.scanPathInput.value.trim();
+      if (!path) {
+        showToast('Enter a root path to scan', 'warning');
+        return;
+      }
+      await scanDump(path, true);
+    });
+
+    document.getElementById('loadDemoDumpsBtn').addEventListener('click', async () => {
+      try {
+        const data = await apiRequest('/dump-scanner/demo');
+        renderDumpResults(data.results);
+      } catch (error) {
+        showToast('Failed to load demo dumps: ' + error.message, 'error');
+      }
+    });
+
+    async function scanDump(path, isRoot) {
+      elements.dumpResults.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><div class="empty-state-icon">🔍</div><div class="empty-state-title">Scanning...</div></div>';
+
+      try {
+        const endpoint = isRoot ? '/dump-scanner/scan-root' : '/dump-scanner/scan';
+        const data = await apiRequest(endpoint, {
+          method: 'POST',
+          body: JSON.stringify({ path })
+        });
+
+        const results = isRoot ? data.results : [data.result];
+        renderDumpResults(results);
+      } catch (error) {
+        showToast('Scan failed: ' + error.message, 'error');
+        elements.dumpResults.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><div class="empty-state-icon">❌</div><div class="empty-state-title">Scan Failed</div><div class="empty-state-desc">${escapeHtml(error.message)}</div></div>`;
+      }
+    }
+
+    function renderDumpResults(results) {
+      if (!results.length) {
+        elements.dumpResults.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><div class="empty-state-icon">📁</div><div class="empty-state-title">No Dumps Found</div></div>';
+        return;
+      }
+
+      elements.dumpResults.innerHTML = results.map(result => `
+        <div class="dump-card">
+          <div class="dump-card-header">
+            <div class="dump-card-title">
+              <h3>${escapeHtml(result.title)}</h3>
+              <div class="meta">${escapeHtml(result.titleId)} • ${result.category} • ${formatBytes(result.totalSize)}</div>
+            </div>
+            <span class="badge badge-${result.healthBadge}">${result.healthBadge}</span>
+          </div>
+          <div class="dump-card-body">
+            <div class="dump-card-stats">
+              <div class="stat">
+                <div class="stat-value">${result.appVer}</div>
+                <div class="stat-label">App Ver</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value">${result.systemVer}</div>
+                <div class="stat-label">Sys Ver</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value">${result.fileCount}</div>
+                <div class="stat-label">Files</div>
+              </div>
+            </div>
+            <div class="dump-card-files">
+              ${renderFileIndicator('param.sfo', result.hasParamSFO)}
+              ${renderFileIndicator('param.json', result.hasParamJSON)}
+              ${renderFileIndicator('eboot.bin', result.hasEbootBin)}
+              ${renderFileIndicator('icon0.png', result.hasIcon0)}
+              ${renderFileIndicator('pic0.png', result.hasPic0)}
+              ${renderFileIndicator('pic1.png', result.hasPic1)}
+              ${renderFileIndicator('snd0.at9', result.hasSnd0)}
+              ${renderFileIndicator('changeinfo', result.hasChangeInfo)}
+              ${renderFileIndicator('playgo', result.hasPlaygoChunk)}
+              ${renderFileIndicator('license', result.hasLicense)}
+            </div>
+            ${result.issues.length > 0 ? `
+              <div class="dump-card-issues">
+                <h4>Issues (${result.issues.length})</h4>
+                <ul class="issue-list">
+                  ${result.issues.slice(0, 5).map(issue => `<li>${escapeHtml(issue)}</li>`).join('')}
+                  ${result.issues.length > 5 ? `<li>... and ${result.issues.length - 5} more</li>` : ''}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+          <div class="dump-card-footer">
+            <button class="btn btn-secondary btn-sm" data-action="inspect" data-path="${escapeHtml(result.path)}">Inspect</button>
+            <button class="btn btn-primary btn-sm" data-action="send-param" data-path="${escapeHtml(result.path)}">Send Param</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Add click handlers for buttons
+      elements.dumpResults.querySelectorAll('[data-action="inspect"]').forEach(btn => {
+        btn.addEventListener('click', () => inspectDump(btn.dataset.path));
+      });
+    }
+
+    function renderFileIndicator(name, present) {
+      return `
+        <div class="file-indicator ${present ? 'present' : 'missing'}">
+          <span class="file-indicator-icon">${present ? '✓' : '✗'}</span>
+          <span class="file-indicator-name">${escapeHtml(name)}</span>
+        </div>
+      `;
+    }
+
+    async function inspectDump(path) {
+      switchTab('sfo');
+      elements.sfoFileInput.value = '';
+      // Would need to trigger file load from path
+      showToast('Inspect feature: would open param.sfo from ' + path);
+    }
+
+    // SFO Editor
+    elements.sfoFileInput.addEventListener('change', () => {
+      elements.loadSfoBtn.disabled = !elements.sfoFileInput.files?.length;
+    });
+
+    elements.loadSfoBtn.addEventListener('click', async () => {
+      const file = elements.sfoFileInput.files[0];
+      if (!file) return;
+
+      elements.loadSfoBtn.disabled = true;
+      elements.loadSfoBtn.textContent = 'Loading...';
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch(`${API_BASE}/param-sfo/inspect`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          state.currentSFOFile = file.name;
+          state.sfoFileExt = file.name.endsWith('.json') ? '.json' : '.sfo';
+          state.sfoEntries = result.data.entries.map(e => ({ ...e }));
+          state.sfoOriginalBuffer = await file.arrayBuffer();
+          renderSFOEntries();
+          elements.sfoEditor.style.display = 'grid';
+          loadBackups();
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (error) {
+        showToast('Failed to load SFO: ' + error.message, 'error');
+      } finally {
+        elements.loadSfoBtn.disabled = false;
+        elements.loadSfoBtn.textContent = 'Load File';
+      }
+    });
+
+    elements.createSampleSfoBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${API_BASE}/param-sfo/inspect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filePath: './fixtures/param-sfo-sample.bin' })
+        });
+        const result = await response.json();
+        if (result.success) {
+          state.currentSFOFile = 'sample.sfo';
+          state.sfoFileExt = '.sfo';
+          state.sfoEntries = result.data.entries.map(e => ({ ...e }));
+          renderSFOEntries();
+          elements.sfoEditor.style.display = 'grid';
+          showToast('Sample SFO loaded');
+        }
+      } catch (error) {
+        showToast('Failed to load sample: ' + error.message, 'error');
+      }
+    });
+
+    function renderSFOEntries() {
+      elements.sfoEntriesList.innerHTML = state.sfoEntries.map((entry, index) => `
+        <div class="sfo-entry-row" data-index="${index}">
+          <span class="sfo-entry-key">${escapeHtml(entry.key)}</span>
+          <span class="sfo-entry-type">${entry.type}</span>
+          <input type="text" class="sfo-entry-value sfo-entry-input" value="${escapeHtml(String(entry.value))}" data-index="${index}" ${entry.type === 'int32' ? 'style="width: 100px;"' : ''}>
+        </div>
+      `).join('');
+
+      // Add input listeners
+      elements.sfoEntriesList.querySelectorAll('.sfo-entry-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const index = parseInt(e.target.dataset.index);
+          const newValue = e.target.value;
+          const entry = state.sfoEntries[index];
+          if (entry.type === 'int32') {
+            state.sfoEntries[index].value = parseInt(newValue) || 0;
+          } else {
+            state.sfoEntries[index].value = newValue;
+          }
+          e.target.closest('.sfo-entry-row').classList.add('changed');
+        });
+      });
+    }
+
+    document.getElementById('addEntryBtn').addEventListener('click', () => {
+      const knownKeys = ['TITLE', 'TITLE_ID', 'APP_VER', 'SYSTEM_VER', 'CATEGORY', 'PARENTAL_LEVEL'];
+      const usedKeys = new Set(state.sfoEntries.map(e => e.key));
+      const availableKey = knownKeys.find(k => !usedKeys.has(k)) || 'CUSTOM_KEY';
+
+      state.sfoEntries.push({ key: availableKey, type: 'string', value: '' });
+      renderSFOEntries();
+    });
+
+    document.getElementById('previewDiffBtn').addEventListener('click', async () => {
+      if (!state.currentSFOFile) return;
+
+      try {
+        const newEntries = state.sfoEntries.map(e => ({ key: e.key, value: e.value }));
+        const response = await fetch(`${API_BASE}/param-sfo/hex-diff`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filePath: state.currentSFOFile, newEntries })
+        });
+        const result = await response.json();
+        if (result.success) {
+          renderHexDiff(result.data.hexDiffs, elements.hexDiffPreview);
+          renderHexDiff(result.data.hexDiffs, elements.diffModalContent);
+          elements.diffModal.classList.add('active');
+        }
+      } catch (error) {
+        showToast('Failed to generate diff: ' + error.message, 'error');
+      }
+    });
+
+    document.getElementById('saveSfoBtn').addEventListener('click', async () => {
+      if (!state.currentSFOFile) return;
+
+      try {
+        const newEntries = state.sfoEntries.map(e => ({ key: e.key, value: e.value }));
+        const response = await fetch(`${API_BASE}/param-sfo/edit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filePath: state.currentSFOFile, entries: newEntries, createBackup: true })
+        });
+        const result = await response.json();
+        if (result.success) {
+          showToast('SFO saved successfully');
+          renderHexDiff(result.data.hexDiffs, elements.hexDiffPreview);
+          loadBackups();
+          // Reload to get updated data
+          elements.loadSfoBtn.click();
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (error) {
+        showToast('Failed to save: ' + error.message, 'error');
+      }
+    });
+
+    document.getElementById('applyDiffBtn').addEventListener('click', () => {
+      elements.diffModal.classList.remove('active');
+      document.getElementById('saveSfoBtn').click();
+    });
+
+    document.getElementById('closeDiffModal').addEventListener('click', () => {
+      elements.diffModal.classList.remove('active');
+    });
+
+    document.getElementById('cancelDiffModal').addEventListener('click', () => {
+      elements.diffModal.classList.remove('active');
+    });
+
+    function renderHexDiff(diffs, container) {
+      if (!diffs.length) {
+        container.innerHTML = '<div class="empty-state" style="padding: 40px 20px;"><div class="empty-state-icon">✓</div><div class="empty-state-title">No Changes</div><div class="empty-state-desc">Files are identical</div></div>';
+        return;
+      }
+
+      container.innerHTML = diffs.map(diff => `
+        <div class="hex-diff-line">
+          <span class="hex-diff-offset">0x${diff.offset.toString(16).toUpperCase().padStart(8, '0')}</span>
+          <span class="hex-diff-old">OLD: ${diff.oldBytes.map(b => b.toString(16).padStart(2, '0')).join(' ')}</span>
+          <span class="hex-diff-new">NEW: ${diff.newBytes.map(b => b.toString(16).padStart(2, '0')).join(' ')}</span>
+          <span class="hex-diff-desc">${escapeHtml(diff.description)}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadBackups() {
+      try {
+        const data = await apiRequest('/param-sfo/backups');
+        const backups = data.backups || [];
+
+        if (!backups.length) {
+          elements.backupList.innerHTML = '<div class="empty-state" style="padding: 20px;"><div class="empty-state-desc">No backups available</div></div>';
+          return;
+        }
+
+        elements.backupList.innerHTML = backups.map(backup => `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border: 1px solid var(--border-primary); border-radius: var(--radius-md); margin-bottom: 8px; background: var(--bg-tertiary);">
+            <span style="font-family: var(--font-mono); font-size: 11px;">${escapeHtml(backup)}</span>
+            <button class="btn btn-ghost btn-sm" data-action="restore" data-backup="${escapeHtml(backup)}">Restore</button>
+          </div>
+        `).join('');
+
+        elements.backupList.querySelectorAll('[data-action="restore"]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (confirm('Restore this backup?')) {
+              try {
+                await apiRequest('/param-sfo/restore-backup', {
+                  method: 'POST',
+                  body: JSON.stringify({ backupPath: btn.dataset.backup, targetPath: state.currentSFOFile })
+                });
+                showToast('Backup restored');
+                elements.loadSfoBtn.click();
+              } catch (error) {
+                showToast('Restore failed: ' + error.message, 'error');
+              }
+            }
+          });
+        });
+      } catch (error) {
+        console.error('Failed to load backups:', error);
+      }
+    }
+
+    // FTP Explorer
+    elements.ftpConnectBtn.addEventListener('click', async () => {
+      const profileId = elements.ftpProfileSelect.value;
+      const mockMode = elements.ftpMockMode.checked;
+
+      if (!profileId) {
+        showToast('Select a console profile', 'warning');
+        return;
+      }
+
+      elements.ftpConnectBtn.disabled = true;
+      elements.ftpConnectBtn.textContent = 'Connecting...';
+
+      try {
+        await apiRequest('/ftp/connect', {
+          method: 'POST',
+          body: JSON.stringify({ consoleProfileId: profileId, mockMode })
+        });
+
+        state.ftpConnected = true;
+        elements.ftpConnectBtn.disabled = true;
+        elements.ftpDisconnectBtn.disabled = false;
+        elements.ftpExplorer.style.display = 'grid';
+        await refreshFTPListings();
+        showToast('FTP connected');
+      } catch (error) {
+        showToast('FTP connect failed: ' + error.message, 'error');
+        elements.ftpConnectBtn.disabled = false;
+        elements.ftpConnectBtn.textContent = 'Connect';
+      }
+    });
+
+    elements.ftpDisconnectBtn.addEventListener('click', async () => {
+      const profileId = elements.ftpProfileSelect.value;
+      if (!profileId) return;
+
+      try {
+        await apiRequest('/ftp/disconnect', {
+          method: 'POST',
+          body: JSON.stringify({ consoleProfileId: profileId })
+        });
+
+        state.ftpConnected = false;
+        elements.ftpConnectBtn.disabled = false;
+        elements.ftpConnectBtn.textContent = 'Connect';
+        elements.ftpDisconnectBtn.disabled = true;
+        elements.ftpExplorer.style.display = 'none';
+        showToast('FTP disconnected');
+      } catch (error) {
+        showToast('Disconnect failed: ' + error.message, 'error');
+      }
+    });
+
+    async function refreshFTPListings() {
+      const profileId = elements.ftpProfileSelect.value;
+      if (!profileId || !state.ftpConnected) return;
+
+      try {
+        const [localData, remoteData] = await Promise.all([
+          // Local would be a different API, for now show mock
+          Promise.resolve({ files: [] }),
+          apiRequest('/ftp/list', {
+            method: 'POST',
+            body: JSON.stringify({ consoleProfileId: profileId, remotePath: '/' })
+          })
+        ]);
+
+        state.remoteFiles = remoteData.files || [];
+        renderFTPFileList(state.remoteFiles, elements.remoteFileList, 'remote');
+        elements.remotePath.textContent = remoteData.currentPath || '/';
+      } catch (error) {
+        console.error('Failed to refresh FTP:', error);
+      }
+    }
+
+    function renderFTPFileList(files, container, pane) {
+      if (!files.length) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding: 40px 20px;">
+            <div class="empty-state-icon">${pane === 'local' ? '💻' : '🎮'}</div>
+            <div class="empty-state-title">Empty Directory</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = files.map(file => `
+        <div class="ftp-file-item" data-path="${escapeHtml(file.path)}" data-name="${escapeHtml(file.name)}" data-dir="${file.isDirectory}">
+          <div class="ftp-file-icon ${file.isDirectory ? 'dir' : 'file'}">
+            ${file.isDirectory ? '📁' : '📄'}
+          </div>
+          <div class="ftp-file-info">
+            <div class="ftp-file-name">${escapeHtml(file.name)}</div>
+            <div class="ftp-file-meta">${file.isDirectory ? 'Directory' : formatBytes(file.size)} • ${formatDate(file.modified)}</div>
+          </div>
+          <div class="ftp-file-actions">
+            <button class="btn btn-ghost btn-sm" data-action="${pane === 'local' ? 'upload' : 'download'}" data-path="${escapeHtml(file.path)}" data-name="${escapeHtml(file.name)}">
+              ${pane === 'local' ? '↑' : '↓'}
+            </button>
+            ${!file.isDirectory ? `<button class="btn btn-ghost btn-sm" data-action="verify" data-path="${escapeHtml(file.path)}">✓</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      // Add click handlers
+      container.querySelectorAll('.ftp-file-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          const path = item.dataset.path;
+          const isDir = item.dataset.dir === 'true';
+          if (isDir) {
+            navigateFTP(pane, path);
+          }
+        });
+
+        item.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const action = btn.dataset.action;
+            const filePath = btn.dataset.path;
+            const fileName = btn.dataset.name;
+            handleFTPAction(action, pane, filePath, fileName);
+          });
+        });
+      });
+    }
+
+    async function navigateFTP(pane, path) {
+      const profileId = elements.ftpProfileSelect.value;
+      if (!profileId) return;
+
+      try {
+        const data = await apiRequest('/ftp/list', {
+          method: 'POST',
+          body: JSON.stringify({ consoleProfileId: profileId, remotePath: path })
+        });
+
+        state.remoteFiles = data.files || [];
+        renderFTPFileList(state.remoteFiles, elements.remoteFileList, 'remote');
+        elements.remotePath.textContent = data.currentPath || path;
+      } catch (error) {
+        showToast('Navigation failed: ' + error.message, 'error');
+      }
+    }
+
+    async function handleFTPAction(action, pane, filePath, fileName) {
+      const profileId = elements.ftpProfileSelect.value;
+      if (!profileId) return;
+
+      showTransferProgress(fileName, action);
+
+      try {
+        if (action === 'upload') {
+          // Would need file input for local file
+          showToast('Upload: select local file first', 'warning');
+        } else if (action === 'download') {
+          const response = await fetch(`${API_BASE}/ftp/download`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ consoleProfileId: profileId, localPath: fileName, remotePath: filePath })
+          });
+          const result = await response.json();
+          if (result.success) {
+            showToast(`Downloaded: ${fileName}`);
+            updateTransferProgress(fileName, 100, result.data.result.verified ? 'verified' : 'completed');
+          }
+        } else if (action === 'verify') {
+          // Would need expected hash
+          showToast('Verify: provide expected SHA256', 'warning');
+        }
+      } catch (error) {
+        showToast(`${action} failed: ${error.message}`, 'error');
+        updateTransferProgress(fileName, 0, 'failed');
+      }
+    }
+
+    function showTransferProgress(fileName, action) {
+      elements.transferProgress.classList.remove('hidden');
+      const id = `transfer-${Date.now()}`;
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'transfer-item';
+      div.innerHTML = `
+        <div class="transfer-header">
+          <span>${action} ${escapeHtml(fileName)}</span>
+          <span class="transfer-status">0%</span>
+        </div>
+        <div class="transfer-bar"><div class="transfer-fill" style="width: 0%"></div></div>
+      `;
+      elements.transferList.appendChild(div);
+    }
+
+    function updateTransferProgress(fileName, percent, status) {
+      const items = elements.transferList.querySelectorAll('.transfer-item');
+      items.forEach(item => {
+        if (item.querySelector('.transfer-header span').textContent.includes(fileName)) {
+          item.querySelector('.transfer-fill').style.width = `${percent}%`;
+          item.querySelector('.transfer-status').textContent = `${percent}% ${status}`;
+        }
+      });
+    }
+
+    document.getElementById('hideTransfersBtn').addEventListener('click', () => {
+      elements.transferProgress.classList.add('hidden');
+    });
+
+    document.getElementById('remoteRefreshBtn').addEventListener('click', refreshFTPListings);
+
+    // Escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize
+    async function init() {
+      await loadConsoleProfiles();
+      await loadChains();
+
+      // Check simulator status
+      try {
+        const config = await apiRequest('/config');
+        state.simulatorEnabled = config.config?.simulator?.enabled ?? true;
+        elements.simulatorToggle.classList.toggle('active', state.simulatorEnabled);
+      } catch (error) {
+        console.error('Failed to load config:', error);
+      }
+
+      // Load demo dumps if simulator enabled
+      if (state.simulatorEnabled) {
+        try {
+          const data = await apiRequest('/dump-scanner/demo');
+          renderDumpResults(data.results);
+        } catch (error) {
+          console.error('Failed to load demo dumps:', error);
+        }
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
