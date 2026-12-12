@@ -48,9 +48,6 @@ fixtures/
 # Backups (generated)
 backups/
 
-# Screenshots (generated)
-docs/screenshot-*.png
-
 # Playwright
 playwright-report/
 test-results/

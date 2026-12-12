@@ -185,7 +185,7 @@ ps5-forge/
 
 ### Base URL
 ```
-http://localhost:3000/api
+http://localhost:3001/api
 ```
 
 ### Param SFO
@@ -308,7 +308,7 @@ npm test
 # Watch mode
 npm run test:watch
 
-# E2E tests (requires server on :3000)
+# E2E tests (requires server on :3001)
 npm run test:ui
 
 # Type checking
@@ -406,6 +406,6 @@ refactor(ftp): simplify mock server
 
 **Built with ❤️ for the PS5 homebrew community**
 
-[Report Bug](https://github.com/yourusername/ps5-forge/issues) • [Request Feature](https://github.com/yourusername/ps5-forge/issues) • [Discussions](https://github.com/yourusername/ps5-forge/discussions)
+[Report Bug](https://github.com/ahmed-alghazali/ps5-forge/issues) • [Request Feature](https://github.com/ahmed-alghazali/ps5-forge/issues) • [Discussions](https://github.com/ahmed-alghazali/ps5-forge/discussions)
 
 </div>
